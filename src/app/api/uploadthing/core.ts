@@ -1,22 +1,32 @@
-import { createUploadthing, type FileRouter } from "uploadthing/next";
+import { createUploadthing, type FileRouter } from 'uploadthing/next';
+import { UploadThingError } from 'uploadthing/server';
+import { getCurrentUser } from '@/lib/auth';
 
 const f = createUploadthing();
 
+const ensureAdmin = async () => {
+  const user = await getCurrentUser();
+  if (!user || (user.role !== 'admin' && user.role !== 'superadmin')) {
+    throw new UploadThingError('Unauthorized');
+  }
+  return { userId: user.id };
+};
+
 export const ourFileRouter = {
   imageUploader: f({
-    image: { maxFileSize: "1MB", maxFileCount: 1 },
+    image: { maxFileSize: '1MB', maxFileCount: 1 },
   })
-    .onUploadComplete(async ({ metadata, file }) => {
-      console.log("Upload complete!", file.url);
-      return { url: file.url };
+    .middleware(ensureAdmin)
+    .onUploadComplete(async ({ file }) => {
+      return { url: file.ufsUrl ?? file.url };
     }),
-  
+
   avatarUploader: f({
-    image: { maxFileSize: "1MB", maxFileCount: 1 },
+    image: { maxFileSize: '1MB', maxFileCount: 1 },
   })
-    .onUploadComplete(async ({ metadata, file }) => {
-      console.log("Avatar upload complete!", file.url);
-      return { url: file.url };
+    .middleware(ensureAdmin)
+    .onUploadComplete(async ({ file }) => {
+      return { url: file.ufsUrl ?? file.url };
     }),
 } satisfies FileRouter;
 

@@ -2,6 +2,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/auth';
 
 // GET /api/btw/divisi-galeri?id_btw=3&id_divisi=1
 export async function GET(request: NextRequest) {
@@ -52,6 +53,9 @@ export async function GET(request: NextRequest) {
 // POST /api/btw/divisi-galeri - Create
 export async function POST(request: NextRequest) {
   try {
+    const denied = await requireAdmin();
+    if (denied) return denied;
+
     const body = await request.json();
     const { id_divisi, id_btw, foto_divisi } = body;
 

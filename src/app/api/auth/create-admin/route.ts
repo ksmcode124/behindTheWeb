@@ -5,12 +5,13 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createUserWithPassword } from '@/lib/create-user';
+import { requireSuperAdmin } from '@/lib/auth';
 
 export async function POST(request: NextRequest) {
   try {
-    // In production, you should add authentication/authorization here
-    // For now, this is a utility endpoint for initial setup
-    
+    const denied = await requireSuperAdmin();
+    if (denied) return denied;
+
     const body = await request.json();
     const { email, password, name, role = 'admin' } = body;
 

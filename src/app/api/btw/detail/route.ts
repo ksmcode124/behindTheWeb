@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/auth';
 
 // GET /api/btw/detail?id_btw=1 - List all (optional filter by kepengurusan)
 export async function GET(request: NextRequest) {
@@ -44,6 +45,9 @@ export async function GET(request: NextRequest) {
 // POST /api/btw/detail - Create (assign anggota ke divisi & kepengurusan)
 export async function POST(request: NextRequest) {
   try {
+    const denied = await requireAdmin();
+    if (denied) return denied;
+
     const body = await request.json();
 
     // Support both camelCase from frontend (anggota_id) and snake_case (id_anggota)
