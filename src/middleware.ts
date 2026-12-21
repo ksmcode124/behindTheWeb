@@ -1,4 +1,3 @@
-// middleware.ts
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
@@ -6,57 +5,40 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const sessionToken = request.cookies.get('session_token')?.value;
 
-  // 1. PUBLIC ROUTES (tidak perlu auth)
   const publicRoutes = [
     '/login',
     '/api/auth/login',
     '/api/auth/logout',
-    '/api/display/btw', // Public API untuk frontend
+    '/api/auth/session',
+    '/api/display/btw',
   ];
-  
-  const isPublicRoute = publicRoutes.some((route) => pathname.startsWith(route));
 
-  if (isPublicRoute) {
+  if (publicRoutes.some((route) => pathname.startsWith(route))) {
     return NextResponse.next();
   }
 
-  // 2. PROTECTED API ROUTES (perlu auth)
-  const protectedApiRoutes = [
-    '/api/btw/kepengurusan',
-    // '/api/btw/anggota',
-    // '/api/btw/divisi',
-    // '/api/btw/jabatan',
-    // '/api/btw/detail',
-  ];
+  // Fast-fail mutating API calls without a cookie; route handlers verify session & role in DB
+  const isMutating =
+    request.method !== 'GET' &&
+    request.method !== 'HEAD' &&
+    request.method !== 'OPTIONS';
 
-  const isProtectedApi = protectedApiRoutes.some((route) => 
-    pathname.startsWith(route)
-  );
-
-  if (isProtectedApi && !sessionToken) {
-    //  Return 401 Unauthorized untuk API
-    return NextResponse.json(
-      { success: false, message: 'Unauthorized' },
-      { status: 401 }
-    );
+  if (
+    (pathname.startsWith('/api/btw/') && isMutating) ||
+    pathname.startsWith('/api/auth/create-admin')
+  ) {
+    if (!sessionToken) {
+      return NextResponse.json(
+        { success: false, message: 'Unauthorized' },
+        { status: 401 },
+      );
+    }
   }
 
-  // 3. PROTECTED ADMIN PAGES (perlu auth)
-  const adminRoutes = ['/admin'];
-  const isAdminRoute = adminRoutes.some((route) => 
-    pathname.startsWith(route)
-  );
-
-  if (isAdminRoute && !sessionToken) {
-    //  Redirect ke login untuk pages
+  if (pathname.startsWith('/admin') && !sessionToken) {
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('redirect', pathname);
     return NextResponse.redirect(loginUrl);
-  }
-
-  // 4. LOGIN PAGE REDIRECT (kalau sudah login)
-  if (pathname === '/login' && sessionToken) {
-    return NextResponse.redirect(new URL('/admin', request.url));
   }
 
   return NextResponse.next();

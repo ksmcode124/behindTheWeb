@@ -2,6 +2,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/auth';
 
 // GET /api/btw/anggota/1 - Get one
 export async function GET(
@@ -46,6 +47,9 @@ export async function PUT(
   props: { params: Promise<{ id: string }> }
 ) {
   try {
+    const denied = await requireAdmin();
+    if (denied) return denied;
+
     const params = await props.params;
     const body = await request.json();
     
@@ -78,6 +82,9 @@ export async function DELETE(
   props: { params: Promise<{ id: string }> }
 ) {
   try {
+    const denied = await requireAdmin();
+    if (denied) return denied;
+
     const params = await props.params;
     await prisma.btw_anggota.delete({
       where: { id_anggota: parseInt(params.id) },

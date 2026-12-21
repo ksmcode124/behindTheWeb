@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { prisma } from './prisma';
 import { cookies } from 'next/headers';
+import { NextResponse } from 'next/server';
 import { randomBytes } from 'crypto';
 
 const SESSION_TOKEN_NAME = 'session_token';
@@ -86,4 +87,26 @@ export async function clearSessionCookie(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_TOKEN_NAME);
 }
+
+export async function requireRole(
+  allowed: Array<'admin' | 'superadmin'>,
+): Promise<NextResponse | null> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json(
+      { success: false, error: 'Unauthorized' },
+      { status: 401 },
+    );
+  }
+  if (!allowed.includes(user.role as 'admin' | 'superadmin')) {
+    return NextResponse.json(
+      { success: false, error: 'Forbidden' },
+      { status: 403 },
+    );
+  }
+  return null;
+}
+
+export const requireAdmin = () => requireRole(['admin', 'superadmin']);
+export const requireSuperAdmin = () => requireRole(['superadmin']);
 

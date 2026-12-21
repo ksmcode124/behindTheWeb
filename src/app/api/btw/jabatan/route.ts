@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/auth';
 
 // GET /api/btw/jabatan - List all
 export async function GET() {
@@ -26,6 +27,9 @@ export async function GET() {
 // POST /api/btw/jabatan - Create
 export async function POST(request: NextRequest) {
   try {
+    const denied = await requireAdmin();
+    if (denied) return denied;
+
     const body = await request.json();
     
     const data = await prisma.btw_jabatan.create({
