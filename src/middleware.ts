@@ -5,10 +5,6 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const sessionToken = request.cookies.get('session_token')?.value;
 
-  if (pathname === '/login' && sessionToken) {
-    return NextResponse.redirect(new URL('/admin', request.url));
-  }
-
   const publicRoutes = [
     '/login',
     '/api/auth/login',

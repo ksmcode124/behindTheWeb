@@ -1,9 +1,11 @@
 'use client';
 
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
 import { Shield } from 'lucide-react';
 
 export function RoleBadge() {
+  const router = useRouter();
   const [user, setUser] = React.useState<{
     name?: string | null;
     email?: string;
@@ -15,13 +17,22 @@ export function RoleBadge() {
     fetch('/api/auth/session')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!cancelled && data?.user) setUser(data.user);
+        if (cancelled || !data) return;
+        if (!data.user) {
+          router.replace('/login');
+          return;
+        }
+        if (data.user.role !== 'admin' && data.user.role !== 'superadmin') {
+          router.replace('/');
+          return;
+        }
+        setUser(data.user);
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [router]);
 
   if (!user?.role) return null;
 
