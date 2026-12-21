@@ -54,6 +54,7 @@ export async function PUT(
       data: {
         nama_anggota: body.nama_anggota,
         linkedin: body.linkedin,
+        instagram: body.instagram,
       },
     });
 

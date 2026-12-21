@@ -46,19 +46,47 @@ export async function PUT(
     const params = await props.params;
     const body = await request.json();
     
-    const data = await prisma.detail_anggota.update({
-      where: { id: parseInt(params.id) },
-      data: {
-        id_divisi: body.id_divisi,
-        id_jabatan: body.id_jabatan,
-        id_btw: body.id_btw,
-      },
-      include: {
-        anggota: true,
-        divisi: true,
-        kepengurusan: true,
-        jabatan: true,
-      },
+    const detailId = parseInt(params.id);
+    const data = await prisma.$transaction(async (tx) => {
+      const updated = await tx.detail_anggota.update({
+        where: { id: detailId },
+        data: {
+          id_divisi: body.id_divisi,
+          id_jabatan: body.id_jabatan,
+          id_btw: body.id_btw,
+          ...(body.foto_anggota !== undefined
+            ? { foto_anggota: body.foto_anggota }
+            : {}),
+        },
+        include: {
+          anggota: true,
+          divisi: true,
+          kepengurusan: true,
+          jabatan: true,
+        },
+      });
+
+      if (
+        body.nama_anggota !== undefined ||
+        body.linkedin !== undefined ||
+        body.instagram !== undefined
+      ) {
+        const anggota = await tx.btw_anggota.update({
+          where: { id_anggota: updated.id_anggota },
+          data: {
+            ...(body.nama_anggota !== undefined
+              ? { nama_anggota: body.nama_anggota }
+              : {}),
+            ...(body.linkedin !== undefined ? { linkedin: body.linkedin } : {}),
+            ...(body.instagram !== undefined
+              ? { instagram: body.instagram }
+              : {}),
+          },
+        });
+        return { ...updated, anggota };
+      }
+
+      return updated;
     });
 
     return NextResponse.json({

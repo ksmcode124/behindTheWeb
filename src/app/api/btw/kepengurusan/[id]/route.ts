@@ -54,6 +54,10 @@ export async function PUT(
       data: {
         tahun_kerja: body.tahun_kerja,
         nama_kepengurusan: body.nama_kepengurusan,
+        visi: body.visi !== undefined ? body.visi : undefined,
+        misi: body.misi !== undefined ? body.misi : undefined,
+        foto_bersama:
+          body.foto_bersama !== undefined ? body.foto_bersama : undefined,
       },
     });
 

@@ -1,14 +1,13 @@
 'use client';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 
 import {
-  Building,
-  GalleryHorizontal,
-  Home,
+  Award,
+  Landmark,
+  Layers,
+  LayoutDashboard,
   LogOut,
-  Star,
-  UserCircle2,
-  UserIcon,
   Users,
 } from 'lucide-react';
 import Image from 'next/image';
@@ -31,42 +30,33 @@ const items = [
   {
     title: 'Home',
     url: '/admin',
-    icon: Home,
+    icon: LayoutDashboard,
   },
   {
     title: 'Kepengurusan',
     url: '/admin/kepengurusan',
-    icon: Building,
+    icon: Landmark,
   },
   {
     title: 'Divisi',
     url: '/admin/divisi',
-    icon: Users,
-  },
-  {
-    title: 'Divisi Galeri',
-    url: '/admin/divisi-galeri',
-    icon: GalleryHorizontal,
+    icon: Layers,
   },
   {
     title: 'Jabatan',
     url: '/admin/jabatan',
-    icon: Star,
+    icon: Award,
   },
   {
     title: 'Anggota',
     url: '/admin/anggota',
-    icon: UserIcon,
-  },
-  {
-    title: 'Detail Anggota',
-    url: '/admin/detail-anggota',
-    icon: UserCircle2,
+    icon: Users,
   },
 ];
 
 export function AppSidebar() {
   const router = useRouter();
+  const pathname = usePathname();
   const handleLogout = async () => {
     try {
       router.replace('/login');
@@ -91,25 +81,39 @@ export function AppSidebar() {
           <p className="text-2xl font-bold italic">DASHBOARD</p>
         </div>
       </SidebarHeader>
-      <SidebarContent className="bg-[#102F41] px-5 py-10">
+      <SidebarContent className="bg-[#102F41] px-4 py-6">
         <SidebarGroup>
           <SidebarGroupContent>
-            <SidebarMenu className="flex h-full flex-col gap-y-10">
-              {items.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild>
-                    <a href={item.url}>
-                      <item.icon />
-                      <span className="text-lg">{item.title}</span>
-                    </a>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+            <SidebarMenu className="flex h-full flex-col gap-y-2">
+              {items.map((item) => {
+                const isActive =
+                  item.url === '/admin'
+                    ? pathname === '/admin'
+                    : pathname.startsWith(item.url);
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isActive}
+                      className={
+                        isActive
+                          ? 'bg-white/15 font-semibold text-[#FFB024] hover:bg-white/20 hover:text-[#FFB024]'
+                          : 'text-white/85 transition-colors hover:bg-white/10 hover:text-white'
+                      }
+                    >
+                      <Link href={item.url}>
+                        <item.icon />
+                        <span className="text-base">{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="bg-[#102F41] px-5 py-20">
+      <SidebarFooter className="bg-[#102F41] px-4 py-6">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton

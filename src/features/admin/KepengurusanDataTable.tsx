@@ -48,7 +48,7 @@ export function KepengurusanDataTable<TData>({
             rows.map((row) => (
               <TableRow key={row.id}>
                 {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id} className="px-5 py-4">
+                  <TableCell key={cell.id} className="px-4 py-3 whitespace-normal">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))}

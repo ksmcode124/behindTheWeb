@@ -8,38 +8,51 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Building, ChevronRight, User, Users } from 'lucide-react';
-import { DashboardChart } from '../../../features/admin/DashboardChart';
+import { ChevronRight, Landmark, Layers, Users } from 'lucide-react';
+import {
+  DashboardChart,
+  type DashboardChartDatum,
+} from '../../../features/admin/DashboardChart';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { HeaderSection } from '@/features/admin/HeaderSection';
 import { fetchDataFromAPI } from '@/lib/btw/api';
 import { Loading } from '@/features/admin/Loading';
 
+interface SummaryCard {
+  title: string;
+  subtitle: string;
+  icon: React.ComponentType<{ className?: string }>;
+  count: number;
+  link: string;
+  backgroundColor: string;
+}
+
 export default function AdminPage() {
-  const [chartData, setChartData] = React.useState<
-    { kepengurusan: string; anggota: number }[]
-  >([]);
+  const [chartData, setChartData] = React.useState<DashboardChartDatum[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
 
-  const [summary, setSummary] = React.useState([
+  const [summary, setSummary] = React.useState<SummaryCard[]>([
     {
       title: 'Kepengurusan',
-      icon: Building,
+      subtitle: 'Total periode kabinet',
+      icon: Landmark,
       count: 0,
       link: '/admin/kepengurusan',
       backgroundColor: 'bg-[#FFB024]',
     },
     {
       title: 'Divisi',
-      icon: Users,
+      subtitle: 'Divisi & foto galeri',
+      icon: Layers,
       count: 0,
       link: '/admin/divisi',
       backgroundColor: 'bg-[#4EB99F]',
     },
     {
       title: 'Anggota',
-      icon: User,
+      subtitle: 'Seluruh periode',
+      icon: Users,
       count: 0,
       link: '/admin/anggota',
       backgroundColor: 'bg-[#058587]',
@@ -56,29 +69,56 @@ export default function AdminPage() {
           fetchDataFromAPI('detail_anggota'),
         ]);
 
+        const sortedCabinets = [...kepengurusanData].sort((a: any, b: any) =>
+          String(a.tahun_kerja).localeCompare(String(b.tahun_kerja)),
+        );
+        const latestCabinet = sortedCabinets[sortedCabinets.length - 1];
+        const latestYear = latestCabinet
+          ? String(latestCabinet.tahun_kerja)
+          : '';
+        const activeMembersCount = latestCabinet
+          ? anggotaData.filter(
+              (a: any) => a.kepengurusan_id === latestCabinet.id,
+            ).length
+          : 0;
+
         setSummary((prev) =>
           prev.map((item) => {
             switch (item.title) {
               case 'Kepengurusan':
-                return { ...item, count: kepengurusanData.length };
+                return {
+                  ...item,
+                  count: kepengurusanData.length,
+                  subtitle: latestCabinet
+                    ? `Aktif: ${latestCabinet.tahun_kerja}`
+                    : 'Total periode kabinet',
+                };
               case 'Divisi':
                 return { ...item, count: divisiData.length };
               case 'Anggota':
-                return { ...item, count: anggotaData.length };
+                return {
+                  ...item,
+                  count: anggotaData.length,
+                  subtitle: latestCabinet
+                    ? `${activeMembersCount} di kabinet aktif`
+                    : 'Seluruh periode',
+                };
               default:
                 return item;
             }
           }),
         );
 
-        const chartData = kepengurusanData.map((k: any) => {
-          const anggotaCount = anggotaData.filter(
-            (a: any) => a.kepengurusan_id === k.id,
-          ).length;
-          return { kepengurusan: k.nama_kepengurusan, anggota: anggotaCount };
-        });
-
-        setChartData(chartData);
+        setChartData(
+          sortedCabinets.map((k: any) => ({
+            kepengurusan: k.nama_kepengurusan,
+            tahun: String(k.tahun_kerja),
+            anggota: anggotaData.filter(
+              (a: any) => a.kepengurusan_id === k.id,
+            ).length,
+            isCurrent: String(k.tahun_kerja) === latestYear,
+          })),
+        );
       } catch (err) {
         console.error(err);
       } finally {
@@ -90,47 +130,47 @@ export default function AdminPage() {
   }, []);
 
   if (isLoading) {
-    return <Loading />; // <-- Loading keseluruhan page
+    return <Loading />;
   }
 
   return (
-    <>
+    <div className="space-y-6">
       <HeaderSection page="Home" title="Dashboard Admin Code124" />
 
-      <div className="card flex gap-5 rounded-xl border border-black px-6 py-4 text-white shadow-lg">
-        {summary.map((item, index) => (
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        {summary.map((item) => (
           <Card
-            key={index}
+            key={item.title}
             className={cn(
-              'flex w-full flex-col justify-between p-0 pt-8 text-center shadow-md',
+              'flex flex-col justify-between overflow-hidden border-0 p-0 pt-6 text-white shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md',
               item.backgroundColor,
             )}
           >
-            <CardHeader>
-              <CardTitle className="flex items-center justify-center gap-2 text-2xl text-white">
-                <item.icon /> {item.title}
+            <CardHeader className="pb-2 text-center">
+              <CardTitle className="flex items-center justify-center gap-2 text-xl font-semibold text-white">
+                <item.icon className="h-5 w-5" />
+                {item.title}
               </CardTitle>
             </CardHeader>
-            <CardContent className="py-6">
-              <span className="text-5xl font-bold text-white">
+            <CardContent className="flex flex-col items-center gap-1 py-4">
+              <span className="text-5xl font-bold tracking-tight text-white tabular-nums">
                 {item.count}
               </span>
+              <span className="text-xs text-white/85">{item.subtitle}</span>
             </CardContent>
-            <CardFooter className="h-full bg-black/40 text-white">
+            <CardFooter className="p-0">
               <Link
-                className="flex w-full items-center justify-center gap-2"
+                className="flex w-full items-center justify-center gap-1.5 bg-black/20 py-2.5 text-sm font-medium text-white transition-colors hover:bg-black/30"
                 href={item.link}
               >
-                More Info <ChevronRight />
+                Lihat Detail <ChevronRight className="h-4 w-4" />
               </Link>
             </CardFooter>
           </Card>
         ))}
       </div>
 
-      <div className="mt-6">
-        <DashboardChart data={chartData} />
-      </div>
-    </>
+      <DashboardChart data={chartData} />
+    </div>
   );
 }

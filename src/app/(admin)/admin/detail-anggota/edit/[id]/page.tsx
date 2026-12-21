@@ -3,12 +3,13 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { Upload } from 'lucide-react';
 import { saveDataToAPI, fetchDataFromAPI } from '@/lib/btw/api';
 import { Button } from '@/components/ui/button';
-import { Upload } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   DetailAnggota,
-  CrudAnggota,
   CrudDivisi,
   CrudJabatan,
   CrudKepengurusan,
@@ -31,14 +32,12 @@ export default function EditAnggotaPage({ params }: Props) {
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = React.useState(0);
 
-  const [anggotaList, setAnggotaList] = React.useState<CrudAnggota[]>([]);
   const [kepengurusanList, setKepengurusanList] = React.useState<
     CrudKepengurusan[]
   >([]);
   const [divisiList, setDivisiList] = React.useState<CrudDivisi[]>([]);
   const [jabatanList, setJabatanList] = React.useState<CrudJabatan[]>([]);
 
-  // UploadThing hook
   const { startUpload, isUploading } = useUploadThing('imageUploader', {
     onClientUploadComplete: (res) => {
       if (res && res[0]) setTempFoto(res[0].url);
@@ -52,19 +51,13 @@ export default function EditAnggotaPage({ params }: Props) {
     const loadData = async () => {
       setIsLoading(true);
       try {
-        const [
-          detailData,
-          anggotaData,
-          kepengurusanData,
-          divisiData,
-          jabatanData,
-        ] = await Promise.all([
-          fetchDataFromAPI('detail'),
-          fetchDataFromAPI('anggota'),
-          fetchDataFromAPI('kepengurusan'),
-          fetchDataFromAPI('divisi'),
-          fetchDataFromAPI('jabatan'),
-        ]);
+        const [detailData, kepengurusanData, divisiData, jabatanData] =
+          await Promise.all([
+            fetchDataFromAPI('detail'),
+            fetchDataFromAPI('kepengurusan'),
+            fetchDataFromAPI('divisi'),
+            fetchDataFromAPI('jabatan'),
+          ]);
 
         const currentItem = detailData.find(
           (d: DetailAnggota) => d.id === parseInt(id),
@@ -73,7 +66,6 @@ export default function EditAnggotaPage({ params }: Props) {
 
         setForm(currentItem);
         setTempFoto(currentItem.foto_anggota || '');
-        setAnggotaList(anggotaData);
         setKepengurusanList(kepengurusanData);
         setDivisiList(divisiData);
         setJabatanList(jabatanData);
@@ -89,29 +81,35 @@ export default function EditAnggotaPage({ params }: Props) {
 
   const handleFile = (file: File) => {
     setSelectedFile(file);
-    startUpload([file]); // otomatis upload ke server
+    startUpload([file]);
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+    if (e.target.files?.[0]) handleFile(e.target.files[0]);
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    if (e.dataTransfer.files && e.dataTransfer.files[0])
-      handleFile(e.dataTransfer.files[0]);
+    if (e.dataTransfer.files?.[0]) handleFile(e.dataTransfer.files[0]);
   };
 
   const handleSubmit = async () => {
     setIsLoading(true);
     try {
-      const saveData = {
-        id_btw: form.kepengurusan_id,
-        id_divisi: form.divisi_id,
-        id_jabatan: form.jabatan_id,
-      };
-      await saveDataToAPI('detail', saveData, parseInt(id));
-      router.push('/admin/detail-anggota');
+      await saveDataToAPI(
+        'detail',
+        {
+          id_btw: form.kepengurusan_id,
+          id_divisi: form.divisi_id,
+          id_jabatan: form.jabatan_id,
+          foto_anggota: tempFoto || null,
+          nama_anggota: form.anggota_nama,
+          linkedin: form.linkedin ?? null,
+          instagram: form.instagram ?? null,
+        },
+        parseInt(id),
+      );
+      router.push('/admin/anggota');
     } catch (err) {
       console.error(err);
       alert('Gagal menyimpan data');
@@ -121,13 +119,11 @@ export default function EditAnggotaPage({ params }: Props) {
   };
 
   return (
-    <div className="space-y-6 p-8">
+    <div className="space-y-6">
       <HeaderSection page="Edit Anggota" title="Edit Anggota" />
 
-      {/* Form Wrapper */}
-      <div className="grid h-[80vh] grid-cols-[1fr_1fr] grid-rows-[auto_1fr] gap-6 rounded-xl border bg-white p-6 shadow-lg">
-        {/* Tombol Kembali */}
-        <div className="col-span-2 row-start-1 flex justify-start">
+      <div className="grid min-h-[70vh] grid-cols-1 gap-6 rounded-xl border bg-white p-6 shadow-lg lg:grid-cols-2">
+        <div className="col-span-full flex justify-start">
           <Button
             variant="ghost"
             size="lg"
@@ -138,30 +134,68 @@ export default function EditAnggotaPage({ params }: Props) {
           </Button>
         </div>
 
-        {/* Loading */}
         {isLoading ? (
-          <div className="col-span-2">
+          <div className="col-span-full">
             <Loading />
           </div>
         ) : (
           <>
-            {/* Kiri: Foto + Nama */}
-            <div className="col-start-1 row-start-2 flex flex-col items-center space-y-6">
-              {/* Nama Lengkap */}
-              <div className="w-full max-w-xl">
-                <label className="mb-1 block text-xs font-semibold text-gray-700 uppercase">
+            {/* Kiri: Nama + LinkedIn + IG + Foto */}
+            <div className="flex flex-col space-y-5">
+              <div>
+                <Label
+                  htmlFor="nama-anggota"
+                  className="mb-1 block text-xs font-semibold text-gray-700 uppercase"
+                >
                   Nama Lengkap
-                </label>
-                <h2 className="text-2xl font-bold text-gray-800">
-                  {form.anggota_nama}
-                </h2>
+                </Label>
+                <Input
+                  id="nama-anggota"
+                  value={form.anggota_nama ?? ''}
+                  onChange={(e) =>
+                    setForm({ ...form, anggota_nama: e.target.value })
+                  }
+                />
               </div>
 
-              {/* Upload Foto */}
-              <div className="w-full max-w-xl">
-                <label className="mb-1 block text-xs font-semibold text-gray-700 uppercase">
+              <div>
+                <Label
+                  htmlFor="linkedin"
+                  className="mb-1 block text-xs font-semibold text-gray-700 uppercase"
+                >
+                  LinkedIn
+                </Label>
+                <Input
+                  id="linkedin"
+                  placeholder="https://linkedin.com/in/..."
+                  value={form.linkedin ?? ''}
+                  onChange={(e) =>
+                    setForm({ ...form, linkedin: e.target.value })
+                  }
+                />
+              </div>
+
+              <div>
+                <Label
+                  htmlFor="instagram"
+                  className="mb-1 block text-xs font-semibold text-gray-700 uppercase"
+                >
+                  Instagram
+                </Label>
+                <Input
+                  id="instagram"
+                  placeholder="https://instagram.com/..."
+                  value={form.instagram ?? ''}
+                  onChange={(e) =>
+                    setForm({ ...form, instagram: e.target.value })
+                  }
+                />
+              </div>
+
+              <div>
+                <Label className="mb-1 block text-xs font-semibold text-gray-700 uppercase">
                   Upload Foto
-                </label>
+                </Label>
                 <div
                   className={`relative flex h-64 w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-lg border-2 border-dashed transition-all ${
                     isUploading
@@ -183,22 +217,10 @@ export default function EditAnggotaPage({ params }: Props) {
                   ) : (
                     <div className="flex flex-col items-center justify-center text-center text-gray-400">
                       <Upload className="mb-2 h-8 w-8" />
-                      {isUploading ? (
-                        <p className="text-sm">
-                          Uploading... {uploadProgress}%
-                        </p>
-                      ) : (
-                        <p className="text-sm">Klik atau drag file ke sini</p>
-                      )}
-                    </div>
-                  )}
-
-                  {tempFoto && (
-                    <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/25 opacity-0 transition-opacity hover:opacity-100">
-                      <p className="text-sm text-white">
+                      <p className="text-sm">
                         {isUploading
-                          ? `Uploading ${uploadProgress}%`
-                          : 'Klik untuk ganti foto'}
+                          ? `Uploading... ${uploadProgress}%`
+                          : 'Klik atau drag file ke sini'}
                       </p>
                     </div>
                   )}
@@ -220,73 +242,76 @@ export default function EditAnggotaPage({ params }: Props) {
             </div>
 
             {/* Kanan: Dropdown + Submit */}
-            <div className="col-start-2 row-start-2 flex flex-col space-y-10 p-10">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-gray-700 uppercase">
-                  Kepengurusan
-                </label>
-                <select
-                  value={form.kepengurusan_id ?? ''}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      kepengurusan_id: parseInt(e.target.value),
-                    })
-                  }
-                  className="w-full rounded-lg border p-3"
-                >
-                  <option value="">Pilih Kepengurusan</option>
-                  {kepengurusanList.map((k) => (
-                    <option key={k.id} value={k.id}>
-                      {k.nama_kepengurusan}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="flex flex-col justify-between space-y-6 lg:p-6">
+              <div className="space-y-6">
+                <div>
+                  <Label className="mb-1 block text-xs font-semibold text-gray-700 uppercase">
+                    Kepengurusan
+                  </Label>
+                  <select
+                    value={form.kepengurusan_id ?? ''}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        kepengurusan_id: parseInt(e.target.value),
+                      })
+                    }
+                    className="w-full rounded-lg border p-3"
+                  >
+                    <option value="">Pilih Kepengurusan</option>
+                    {kepengurusanList.map((k) => (
+                      <option key={k.id} value={k.id}>
+                        {k.tahun_kerja} — {k.nama_kepengurusan}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-gray-700 uppercase">
-                  Divisi
-                </label>
-                <select
-                  value={form.divisi_id ?? ''}
-                  onChange={(e) =>
-                    setForm({ ...form, divisi_id: parseInt(e.target.value) })
-                  }
-                  className="w-full rounded-lg border p-3"
-                >
-                  <option value="">Pilih Divisi</option>
-                  {divisiList.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.nama_divisi}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                <div>
+                  <Label className="mb-1 block text-xs font-semibold text-gray-700 uppercase">
+                    Divisi
+                  </Label>
+                  <select
+                    value={form.divisi_id ?? ''}
+                    onChange={(e) =>
+                      setForm({ ...form, divisi_id: parseInt(e.target.value) })
+                    }
+                    className="w-full rounded-lg border p-3"
+                  >
+                    <option value="">Pilih Divisi</option>
+                    {divisiList.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.nama_divisi}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-gray-700 uppercase">
-                  Jabatan
-                </label>
-                <select
-                  value={form.jabatan_id ?? ''}
-                  onChange={(e) =>
-                    setForm({ ...form, jabatan_id: parseInt(e.target.value) })
-                  }
-                  className="w-full rounded-lg border p-3"
-                >
-                  <option value="">Pilih Jabatan</option>
-                  {jabatanList.map((j) => (
-                    <option key={j.id} value={j.id}>
-                      {j.nama_jabatan}
-                    </option>
-                  ))}
-                </select>
+                <div>
+                  <Label className="mb-1 block text-xs font-semibold text-gray-700 uppercase">
+                    Jabatan
+                  </Label>
+                  <select
+                    value={form.jabatan_id ?? ''}
+                    onChange={(e) =>
+                      setForm({ ...form, jabatan_id: parseInt(e.target.value) })
+                    }
+                    className="w-full rounded-lg border p-3"
+                  >
+                    <option value="">Pilih Jabatan</option>
+                    {jabatanList.map((j) => (
+                      <option key={j.id} value={j.id}>
+                        {j.nama_jabatan}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <Button
                 onClick={handleSubmit}
                 disabled={isLoading || isUploading}
+                className="h-12 w-full"
               >
                 {isLoading || isUploading ? 'Menyimpan...' : 'Simpan'}
               </Button>

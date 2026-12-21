@@ -37,6 +37,9 @@ export async function POST(request: NextRequest) {
       data: {
         tahun_kerja: body.tahun_kerja,
         nama_kepengurusan: body.nama_kepengurusan,
+        visi: body.visi ?? null,
+        misi: body.misi ?? null,
+        foto_bersama: body.foto_bersama ?? null,
       },
     });
 

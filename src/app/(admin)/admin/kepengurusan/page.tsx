@@ -20,6 +20,9 @@ export default function KepengurusanPage() {
   const handleSave = async (payload: {
     tahun_kerja: string;
     nama_kepengurusan: string;
+    visi: string | null;
+    misi: string | null;
+    foto_bersama: string | null;
   }) => {
     try {
       if (crud.isEdit && crud.activeItem) {

@@ -24,10 +24,14 @@ model btw_anggota {
 }
 
 model btw_divisi {
-  id_divisi    Int              @id @default(autoincrement())
+  id_divisi    Int               @id @default(autoincrement())
   nama_divisi  String
   deskripsi    String?
+  foto_divisi  String?
+  id_btw       Int?
+  kepengurusan btw_kepengurusan? @relation(fields: [id_btw], references: [id_btw], onDelete: SetNull)
   detail       detail_anggota[]
+  // Legacy table kept for backwards-compatible migration from divisi_galeri
   galeri       divisi_galeri[]
 
   @@map("btw_divisi")
@@ -37,6 +41,10 @@ model btw_kepengurusan {
   id_btw            Int              @id @default(autoincrement())
   tahun_kerja       String
   nama_kepengurusan String
+  visi              String?
+  misi              String?
+  foto_bersama      String?
+  divisi            btw_divisi[]
   detail            detail_anggota[]
   galeri            divisi_galeri[]
 
