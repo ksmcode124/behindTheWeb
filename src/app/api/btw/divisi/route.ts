@@ -8,10 +8,24 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 
-// GET /api/btw/divisi - List all
-export async function GET() {
+// GET /api/btw/divisi - List all (optional ?id_btw=)
+export async function GET(request: NextRequest) {
   try {
+    const { searchParams } = new URL(request.url);
+    const idBtw = searchParams.get('id_btw');
+
     const data = await prisma.btw_divisi.findMany({
+      where: idBtw ? { id_btw: parseInt(idBtw) } : undefined,
+      include: {
+        kepengurusan: {
+          select: { id_btw: true, tahun_kerja: true, nama_kepengurusan: true },
+        },
+        galeri: {
+          select: { foto_divisi: true },
+          take: 1,
+          orderBy: { id_fotoDiv: 'desc' },
+        },
+      },
       orderBy: { nama_divisi: 'asc' },
     });
 
@@ -29,11 +43,20 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    
+    const idBtw = body.id_btw ? parseInt(body.id_btw) : null;
+
     const data = await prisma.btw_divisi.create({
       data: {
         nama_divisi: body.nama_divisi,
-        deskripsi: body.deskripsi,},
+        deskripsi: body.deskripsi ?? null,
+        foto_divisi: body.foto_divisi ?? null,
+        id_btw: idBtw && !Number.isNaN(idBtw) ? idBtw : null,
+      },
+      include: {
+        kepengurusan: {
+          select: { id_btw: true, tahun_kerja: true, nama_kepengurusan: true },
+        },
+      },
     });
 
     return NextResponse.json(

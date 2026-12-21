@@ -56,7 +56,8 @@ export async function GET(request: NextRequest) {
       .filter((divisi: any) => divisi.detail && divisi.detail.length > 0) // ✅ Filter divisi kosong
       .map((divisi: any) => ({
         nama_divisi: divisi.nama_divisi,
-        foto_divisi: divisi.galeri[0]?.foto_divisi ?? null,
+        // Prefer unified btw_divisi.foto_divisi, fall back to legacy divisi_galeri
+        foto_divisi: divisi.foto_divisi ?? divisi.galeri[0]?.foto_divisi ?? null,
         deskripsi: divisi.deskripsi ?? '',
         anggota: divisi.detail.map((detail: any) => ({
           nama_anggota: detail.anggota?.nama_anggota ?? '',
@@ -69,9 +70,12 @@ export async function GET(request: NextRequest) {
 
     // Gunakan mapper
     const response = mapKepengurusan(
-      { 
-        tahun_kerja: kepengurusan.tahun_kerja, 
-        nama_kepengurusan: kepengurusan.nama_kepengurusan 
+      {
+        tahun_kerja: kepengurusan.tahun_kerja,
+        nama_kepengurusan: kepengurusan.nama_kepengurusan,
+        visi: kepengurusan.visi,
+        misi: kepengurusan.misi,
+        foto_bersama: kepengurusan.foto_bersama,
       },
       divisiWithMembers, // ✅ Pass filtered divisi
       tahunList

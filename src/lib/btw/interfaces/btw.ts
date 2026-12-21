@@ -31,6 +31,9 @@ export interface KepengurusanResponse {
   data: {
     tahun_kerja: string;
     nama_kepengurusan: string;
+    visi?: string | null;
+    misi?: string | null;
+    foto_bersama?: string | null;
     divisi: Divisi[];
   };
   helper: HelperKepengurusan;
@@ -42,12 +45,19 @@ export interface CrudKepengurusan {
   id: number;
   tahun_kerja: string;
   nama_kepengurusan: string;
+  visi?: string | null;
+  misi?: string | null;
+  foto_bersama?: string | null;
 }
 
 export interface CrudDivisi {
   id: number;
   nama_divisi: string;
   deskripsi: string;
+  foto_divisi?: string | null;
+  id_btw?: number | null;
+  tahun_kerja?: string | null;
+  kepengurusan_nama?: string | null;
 }
 
 export interface CrudJabatan {

@@ -35,8 +35,12 @@ function normalizeItem(endpoint: string, item: any) {
       return {
         id: item.id_divisi ?? item.id,
         nama_divisi: item.nama_divisi,
-        // SKEMA BARU: Foto dihapus, diganti deskripsi
         deskripsi: item.deskripsi,
+        foto_divisi: item.foto_divisi ?? item.galeri?.[0]?.foto_divisi ?? null,
+        id_btw: item.id_btw ?? item.kepengurusan?.id_btw ?? null,
+        tahun_kerja: item.kepengurusan?.tahun_kerja ?? item.tahun_kerja ?? null,
+        kepengurusan_nama:
+          item.kepengurusan?.nama_kepengurusan ?? item.kepengurusan_nama ?? null,
       };
 
     case 'jabatan':
@@ -50,6 +54,9 @@ function normalizeItem(endpoint: string, item: any) {
         id: item.id_btw ?? item.id,
         tahun_kerja: item.tahun_kerja,
         nama_kepengurusan: item.nama_kepengurusan,
+        visi: item.visi ?? null,
+        misi: item.misi ?? null,
+        foto_bersama: item.foto_bersama ?? null,
       };
 
     case 'anggota':

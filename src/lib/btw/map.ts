@@ -6,7 +6,13 @@ import { KepengurusanResponse, Divisi, HelperKepengurusan } from './interfaces/b
  * - dan daftar divisi yang sudah berisi anggota (sesuai output route.ts)
  */
 export function mapKepengurusan(
-  kepengurusan: { tahun_kerja: string; nama_kepengurusan: string },
+  kepengurusan: {
+    tahun_kerja: string;
+    nama_kepengurusan: string;
+    visi?: string | null;
+    misi?: string | null;
+    foto_bersama?: string | null;
+  },
   divisiList: Divisi[],
   allYears: string[]
 ): KepengurusanResponse {
@@ -41,6 +47,9 @@ export function mapKepengurusan(
     data: {
       tahun_kerja: kepengurusan.tahun_kerja,
       nama_kepengurusan: kepengurusan.nama_kepengurusan,
+      visi: kepengurusan.visi ?? null,
+      misi: kepengurusan.misi ?? null,
+      foto_bersama: kepengurusan.foto_bersama ?? null,
       divisi,
     },
     helper,
