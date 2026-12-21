@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { HeaderSection } from '@/features/admin/HeaderSection';
 import { useDivisi } from '@/features/admin/divisi/hooks/useDivisi';
+import { useKepengurusan } from '@/features/admin/kepengurusan/hooks/useKepengurusan';
 import { KepengurusanTable } from '@/features/admin/KepengurusanTable';
 import { divisiColumns } from '@/features/admin/divisi/columns';
 import { Loading } from '@/features/admin/Loading';
@@ -14,12 +15,21 @@ import { useCrudModal } from '@/features/admin/useCrudModal';
 
 export default function DivisiPage() {
   const { data, setData, isLoading } = useDivisi();
+  const { data: kepengurusanList } = useKepengurusan();
   const crud = useCrudModal<CrudDivisi>();
+  const [selectedKepengurusan, setSelectedKepengurusan] = React.useState('');
+
+  const filteredData = React.useMemo(() => {
+    if (!selectedKepengurusan) return data;
+    return data.filter((d) => String(d.id_btw ?? '') === selectedKepengurusan);
+  }, [data, selectedKepengurusan]);
 
   /* ===== SAVE ===== */
   const handleSave = async (payload: {
     nama_divisi: string;
     deskripsi: string;
+    foto_divisi: string | null;
+    id_btw: number | null;
   }) => {
     try {
       if (crud.isEdit && crud.activeItem) {
@@ -56,7 +66,7 @@ export default function DivisiPage() {
     <>
       <HeaderSection
         page="Divisi"
-        title="Divisi"
+        title="Divisi & Galeri"
         handleTambah={crud.openCreate}
       />
 
@@ -64,11 +74,17 @@ export default function DivisiPage() {
         <Loading />
       ) : (
         <KepengurusanTable
-          data={data}
+          data={filteredData}
           columns={divisiColumns({
             onEdit: crud.openEdit,
             onDelete: crud.openDelete,
           })}
+          kepengurusanOptions={kepengurusanList.map((k) => ({
+            value: String(k.id),
+            label: `${k.tahun_kerja} — ${k.nama_kepengurusan}`,
+          }))}
+          kepengurusanFilter={selectedKepengurusan}
+          onKepengurusanFilterChange={setSelectedKepengurusan}
         />
       )}
 
@@ -77,6 +93,7 @@ export default function DivisiPage() {
         open={crud.isCreate || crud.isEdit}
         onOpenChange={(v) => !v && crud.close()}
         initialData={crud.isEdit ? crud.activeItem : null}
+        kepengurusanList={kepengurusanList}
         onSubmit={handleSave}
         loading={isLoading}
       />
