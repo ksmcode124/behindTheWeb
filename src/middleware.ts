@@ -56,7 +56,7 @@ export function middleware(request: NextRequest) {
 
   // 4. LOGIN PAGE REDIRECT (kalau sudah login)
   if (pathname === '/login' && sessionToken) {
-    return NextResponse.redirect(new URL('/admin/dashboard', request.url));
+    return NextResponse.redirect(new URL('/admin', request.url));
   }
 
   return NextResponse.next();
